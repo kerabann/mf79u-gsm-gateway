@@ -7,6 +7,11 @@ SMS formats/dispatcher/spool, Wi-Fi and System. JavaScript fixtures cover System
 roaming state, Wi-Fi and VoWiFi UI behavior. The SIP fixtures exercise registrar
 Digest/replay/recovery/Disabled behavior, both cellular backends, SIP MESSAGE
 success/timeout/duplicates/CPIM and PCMU/PCMA bidirectional RTP↔PCM.
+Two additional disposable containers hold actual ARM outgoing IMS and incoming
+CS dialogs for305 real seconds in parallel. They require continuing duplex
+RTP/PCM, an active dialog beyond the old300-second deadline and normal peer/
+controller hangup. Bounded tone windows retain only the last second of synthetic
+media. Receipts are `reports/sip-call-lifetime-{outgoing,incoming}.json`.
 
 `make lint` checks Python syntax, shell syntax and JavaScript. `make audit`
 checks documentation links, publication files, source migration coverage and

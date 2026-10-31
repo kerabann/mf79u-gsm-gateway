@@ -7,6 +7,7 @@ it cannot establish that the physical GSM audio port works.
 """
 import argparse
 import audioop
+from collections import deque
 import json
 import math
 from pathlib import Path
@@ -45,7 +46,7 @@ def header(data, name):
     return m.group(1)
 
 
-def run_case(binary, codec, direction):
+def run_case(binary, codec, direction, backend='cs', hold_seconds=2.5):
     host=socket.gethostbyname(socket.gethostname())
     payload_type=0 if codec=='PCMU' else 8
     encode=audioop.lin2ulaw if codec=='PCMU' else audioop.lin2alaw
@@ -135,7 +136,7 @@ def run_case(binary, codec, direction):
             sip.sendto(result.encode(),peer)
 
         try:
-            expect('GATEWAY_LISTENING');command('BACKEND cs');expect('GATEWAY_READY')
+            expect('GATEWAY_LISTENING');command('BACKEND '+backend);expect('GATEWAY_READY')
             sdp=(f'v=0\r\no=fixture 1 1 IN IP4 {host}\r\ns=synthetic\r\nc=IN IP4 {host}\r\n'
                 f't=0 0\r\nm=audio {rtp.getsockname()[1]} RTP/AVP {payload_type}\r\n'
                 f'a=rtpmap:{payload_type} {codec}/8000\r\na=sendrecv\r\n')
@@ -162,8 +163,10 @@ def run_case(binary, codec, direction):
             incoming_rtp=encode(signal_frame(8000,1000),2)
             cellular_pcm=b'PCM2'+signal_frame(16000,500)
             frames=rtp_count=pcm_count=0
-            rtp_samples=[];pcm_samples=[]
-            end=time.monotonic()+2.5;next_frame=time.monotonic()
+            rtp_samples=deque(maxlen=8000);pcm_samples=deque(maxlen=16000)
+            media_started=time.monotonic()
+            last_pcm_signal=last_rtp_signal=media_started
+            end=media_started+hold_seconds;next_frame=media_started
             while time.monotonic()<end:
                 now=time.monotonic()
                 if now>=next_frame:
@@ -181,6 +184,7 @@ def run_case(binary, codec, direction):
                             assert len(data)==644 and data[:4]==b'PCM2','PCM contract changed'
                             pcm_count+=1
                             if any(data[4:]):
+                                last_pcm_signal=time.monotonic()
                                 pcm_samples.extend(struct.unpack('<320h',data[4:]))
                         elif len(data)>=12 and data[0]>>6==2 and data[1]&127==payload_type:
                             start=12+4*(data[0]&15)
@@ -190,15 +194,20 @@ def run_case(binary, codec, direction):
                             decoded=decode(data[start:length],2)
                             rtp_count+=1
                             if any(decoded):
+                                last_rtp_signal=time.monotonic()
                                 rtp_samples.extend(struct.unpack('<'+'h'*(len(decoded)//2),decoded))
                 time.sleep(.001)
-            receive_energy=energy_at(pcm_samples[-16000:],16000,1000)
-            send_energy=energy_at(rtp_samples[-8000:],8000,500)
-            assert pcm_count>=60 and rtp_count>=60,'Insufficient duplex frames'
+            held_seconds=time.monotonic()-media_started
+            receive_energy=energy_at(pcm_samples,16000,1000)
+            send_energy=energy_at(rtp_samples,8000,500)
+            assert pcm_count>=max(60,hold_seconds*40) and rtp_count>=max(60,hold_seconds*40),'Insufficient duplex frames'
             assert receive_energy>.6 and send_energy>.6,(receive_energy,send_energy)
             status=json.loads(Path('/dev/.mf79u-gateway-status.json').read_text())
-            assert status['voiceBackend']=='cs' and status['voiceReady'] and not status['imsReady']
-            assert status['activeCall'] and status['codec']==codec
+            assert status['voiceBackend']==backend and status['voiceReady']
+            assert status['imsReady']==(backend=='ims')
+            assert status['activeCall'],'Connected call ended before peer hangup'
+            assert status['codec']==codec
+            assert time.monotonic()-last_pcm_signal<.5 and time.monotonic()-last_rtp_signal<.5,'Duplex tone stopped before the end of the connected call'
             if direction=='sip_to_cs':
                 sip.sendto(request('BYE',2,to),target)
                 assert final_response('BYE')[0]==200
@@ -219,7 +228,8 @@ def run_case(binary, codec, direction):
             # reused as a registration-independent readiness probe.
             sip.sendto(request('INVITE',3,f'<sip:1234567@{host}>',sdp,'cs-unavailable-'+codec),target)
             assert final_response('INVITE')[0]==503,'Unavailable CS accepted a new call'
-            return {'codec':codec,'direction':direction,'backend':'cs','ims_ready':False,'rtp_frames':rtp_count,
+            return {'codec':codec,'direction':direction,'backend':backend,'ims_ready':backend=='ims','rtp_frames':rtp_count,
+                'connected_hold_seconds':round(held_seconds,3),
                 'pcm_frames':pcm_count,'pcm_rate':16000,'pcm_samples':320,'pcm_frame_bytes':640,'udp_packet_bytes':644,
                 'rtp_to_pcm_tone_energy':round(receive_energy,4),
                 'pcm_to_rtp_tone_energy':round(send_energy,4),

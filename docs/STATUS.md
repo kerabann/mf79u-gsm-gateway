@@ -1,12 +1,29 @@
 # Current project status
 
-Updated 2026-10-12. This Git repository is the new source of truth. The complete
+Updated 2026-10-31. This Git repository is the new source of truth. The complete
 original topic documentation and test sources have been imported. The migration
 is packaging/build work; it does not itself constitute a new physical call test.
 
 The maintained delivery is the device-local userdata overlay. Full NAND/rootfs
 0.9 and SD 0.8 archives are historical and were not flashed or refreshed. Reset
 that preserves/restores a factory profile is designed, not implemented.
+
+## Five-minute call limit removed and installed, 2026-10-31
+
+Five retained outgoing calls cleared locally after299–300 seconds from
+admission. The unconditional300-second SIP hangup and its bookkeeping are now
+removed for both directions. Full `make ci`, package/check and audit passed;
+isolated outgoing IMS and incoming CS dialogs each exchanged15250 RTP/PCM
+frames over305 real seconds and cleared normally. The old installed binary
+correctly failed the same long-call fixture.
+
+New SIP MD5`1d57fb3078687bbc74ec8e0808ac8606` is installed and verified running.
+The guarded update restarted native/SIP as3622/3623 and recovered ready USB
+VoWiFi/IMS in VOWIFI_SMS. Only SIP bytes changed: native MD5 remains
+`62a9352296662a098986228670a2486b`; boot, settings, ring guard, IMS/media and CS
+artifacts were preserved. No real call/SMS or modem reboot was initiated.
+Diagnosis, transfer checks, validation and deployment receipts:
+[call-duration correction](CALL-DURATION-20261031.md).
 
 ## GitHub Actions ARM fixture launch repair, 2026-10-12
 

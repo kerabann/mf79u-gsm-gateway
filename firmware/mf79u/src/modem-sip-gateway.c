@@ -46,7 +46,6 @@ static const char *cellular_backend="none";
 static int sip_active;
 static volatile sig_atomic_t interrupted;
 static unsigned long frames_in,frames_out,nonzero_in,nonzero_out;
-static time_t call_started;
 static struct mf79u_pcm_queue downlink;
 static pjmedia_plc *downlink_plc;
 static pj_mutex_t *pcm_lock;
@@ -141,7 +140,7 @@ static void state_changed(pjsua_call_id id,pjsip_event *event){
     if(ci.state==PJSIP_INV_STATE_DISCONNECTED && id==call){
         printf("SIP_ENDED %u\n",ci.last_status);
         if(!released)puts("HANGUP");
-        call=PJSUA_INVALID_ID;from_sim=0;released=0;call_started=0;
+        call=PJSUA_INVALID_ID;from_sim=0;released=0;
         pj_mutex_lock(pcm_lock);
         printf("PCM_QUEUE received=%lu played=%lu underflows=%lu overflows=%lu high_water=%u\n",downlink.received,downlink.played,downlink.underflows,downlink.overflows,downlink.high_water);
         memset(&downlink,0,sizeof(downlink));
@@ -180,7 +179,7 @@ static void incoming(pjsua_acc_id acc,pjsua_call_id id,pjsip_rx_data *rdata){
     char number[40];if(user.slen<3 || user.slen>33){pjsua_call_answer(id,484,NULL,NULL);return;}
     memcpy(number,user.ptr,(size_t)user.slen);number[user.slen]=0;
     if(!sip_phone(number)){pjsua_call_answer(id,484,NULL,NULL);puts("REJECT_DESTINATION");return;}
-    call=id;from_sim=0;released=0;call_started=time(NULL);
+    call=id;from_sim=0;released=0;
     printf("DIAL %s\n",number);status_file();
 }
 static int initialise(void){
@@ -312,7 +311,7 @@ static void command(const char *line){
             pjsip_generic_string_hdr *h=pjsip_generic_string_hdr_create(identity_pool,&key,&value);pj_list_push_back(&msg.hdr_list,h);
         }else{pj_str_t key=pj_str("Privacy"),value=pj_str("id");pjsip_generic_string_hdr *h=pjsip_generic_string_hdr_create(identity_pool,&key,&value);pj_list_push_back(&msg.hdr_list,h);}
 
-        from_sim=1;released=0;call_started=time(NULL);
+        from_sim=1;released=0;
         /* PJPROJECT 2.17 defaults to a real-time text stream as well as audio.
          * This gateway implements voice and separate SIP MESSAGE, not RTT.
          * The unused text offer also pushed full-codec Caller-ID INVITEs past
@@ -359,7 +358,6 @@ int main(int argc,char **argv){
             if(!fgets(line,sizeof(line),stdin))break;
             line[strcspn(line,"\r\n")]=0;command(line);
         }
-        if(call_started && time(NULL)-call_started>=300){released=1;pjsua_call_hangup(call,487,NULL,NULL);puts("HANGUP");call_started=0;}
     }
     if(call!=PJSUA_INVALID_ID){released=1;puts("HANGUP");pjsua_call_hangup(call,487,NULL,NULL);}
     close_sip();unlink(MF79U_SIP_STATUS_BASE ".json");memset(&settings,0,sizeof(settings));return 0;

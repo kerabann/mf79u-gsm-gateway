@@ -1,6 +1,6 @@
 # Documentation index
 
-Updated 2026-10-12. Current entry points appear first; original topic history is retained below.
+Updated 2026-10-31. Current entry points appear first; original topic history is retained below.
 
 ## Start here
 
@@ -17,6 +17,7 @@ Updated 2026-10-12. Current entry points appear first; original topic history is
 ## Current repository workflow
 
 - [STATUS](STATUS.md)
+- [Five-minute call disconnect diagnosis, 2026-10-31](CALL-DURATION-20261031.md)
 - [ARCHITECTURE](ARCHITECTURE.md)
 - [FEATURES](FEATURES.md)
 - [BUILD](BUILD.md)
