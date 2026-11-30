@@ -74,7 +74,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.startswith('/api/sms?'):
             return self.reply({'messages': messages, 'capacity': {'sms_nv_total': 100, 'sms_nvused_total': len(messages)}, 'transport': 'GSM' if settings['voiceMode'] == 'VOWIFI_SMS' else 'SMSoIP'})
         if self.path == '/api/system/info':
-            return self.reply({'model': 'ZTE MF79U', 'controlVersion': '0.10', 'gateway': {'version': '0.8'}, 'runtime': {'version': '0.9'}, 'imei': '490154203237518', 'imeiWriteAvailable': True, 'operatorCodecs': ['AMR-WB', 'AMR-NB'], 'sipCodecs': ['Opus', 'G.722', 'PCMA', 'PCMU', 'G.729'], 'pcm': 'Mono PCM16LE 16000 Hz / 320 samples', 'native': True, 'ssh': ssh})
+            return self.reply({'model': 'ZTE MF79U', 'controlVersion': (BASE.parent / 'VERSION').read_text().strip(), 'gateway': {'version': '0.8'}, 'runtime': {'version': '0.9'}, 'imei': '490154203237518', 'imeiWriteAvailable': True, 'operatorCodecs': ['AMR-WB', 'AMR-NB'], 'sipCodecs': ['Opus', 'G.722', 'PCMA', 'PCMU', 'G.729'], 'pcm': 'Mono PCM16LE 16000 Hz / 320 samples', 'native': True, 'ssh': ssh})
         if self.path.startswith('/api/system/logs?'):
             return self.reply({'text': 'Fixture log: service ready; no private data.'})
         path = BASE / ('index.html' if self.path == '/' else self.path.lstrip('/'))

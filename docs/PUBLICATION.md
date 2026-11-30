@@ -1,14 +1,13 @@
 # Repository presentation
 
-Updated 2026-10-12. Runtime source baseline: `ef2ce63`. This change presents the
-existing firmware for public readers; it does not change the installed runtime.
+Updated 2026-11-30 for v0.11.1. The gallery and illustrated Mac owner guide use public demonstration data.
 
 ## Public entry points
 
 - [README](../README.md): overview, capabilities, voice/SMS policies, current
   verification boundaries, build/install commands and repository map.
 - [UI gallery](UI.md): sign-in, all eight tabs, SIP trunk/server and Wi-Fi
-  Hotspot/Client; 22 full-page desktop/mobile screenshots plus an overview.
+  Hotspot/Client; 22 desktop/mobile screenshots, an MCP configuration example and an overview.
 - [Architecture](ARCHITECTURE.md): two editable SVG diagrams and the retained
   detailed Mermaid/source ownership view.
 - [Documentation index](INDEX.md): guides by the reader's goal, retaining topic history.
@@ -26,7 +25,7 @@ values and an invented SMS. Password fields are blank; IMEI is omitted.
 There is no ADB invocation, modem access or external browser request. The only
 POST is an intercepted synthetic Wi-Fi scan. Sign-in is rendered locally without
 submitting credentials. The overview combines cropped browser renders and
-explicitly labels their demo origin.
+explicitly labels their demo origin. The terminal illustration reproduces the public fields of a demonstration `codex mcp get mf79u` result. The owner ZIP includes the Status and MCP pictures beside its README.
 
 Ten authenticated views were checked at 1280, 390 and 320 px: all eight tabs,
 plus SIP trunk and Wi-Fi Client. All 30 checks passed with no horizontal overflow,
@@ -51,7 +50,7 @@ complete build, the 28-file overlay and its checksums/PCM contract. Publication
 allowlist/Gitleaks and all Markdown local links passed. The full local output is
 `reports/publication-validation.log`; generated checks remain outside Git.
 
-README and gallery were additionally rendered with GitHub-flavored Markdown;
+For the initial 2026-10-12 publication, the README and gallery were additionally rendered with GitHub-flavored Markdown;
 all 22 gallery images loaded. SVG canvas/text bounds and accessible metadata
 passed, and screenshots/diagrams were visually reviewed. These are local
 validation results, not a claim about a new GitHub-hosted run.

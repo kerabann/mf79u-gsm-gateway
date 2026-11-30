@@ -119,7 +119,7 @@ fs.mkdirSync(path.join(root, 'reports'), { recursive: true });
       article{border:1px solid #dce4ee;background:white;border-radius:10px;overflow:hidden;box-shadow:0 12px 26px #14294010}
       img{display:block;width:100%}.desktop img{height:592px;object-fit:cover;object-position:top}.mobile img{height:650px;object-fit:cover;object-position:top}
       footer{color:#546880;font-size:13px;margin-top:20px}
-      </style><div class="eyebrow">ZTE MF79U · DEVICE-LOCAL GATEWAY</div><h1>SIM voice &amp; SMS. Connected to SIP.</h1>
+      </style><div class="eyebrow">ZTE MF79U · DEVICE-LOCAL GATEWAY</div><h1>SIM voice, SMS and MCP</h1>
       <p>Eight focused tabs for calls, messaging, Wi-Fi and system management.</p><div class="views">
       <article class="desktop"><header>Desktop · Status</header><img src="${png('status-1280.png')}"></article>
       <article class="mobile"><header>Mobile · Mobile settings</header><img src="${png('mobile-390.png')}"></article></div>
@@ -138,6 +138,11 @@ fs.mkdirSync(path.join(root, 'reports'), { recursive: true });
       })), true, `${name} text must stay inside the canvas`);
       await overview.screenshot({ path: path.join(root, `reports/${name}.png`) });
     }
+    // Display the public fields from a demo "codex mcp get mf79u" result.
+    // Keep the renderer independent of the operator's CLI profile and environment.
+    await overview.setViewportSize({ width: 840, height: 258 });
+    await overview.setContent('<html lang="en"><style>body{margin:0;background:#192330;color:#f2f5f9;padding:22px 28px;font:20px/1.55 monospace}pre{margin:0;font:inherit}b{color:#9fd6bf}</style><pre><b>$ codex mcp get mf79u</b>\nmf79u\n  enabled: true\n  transport: streamable_http\n  url: http://192.168.0.1:18080/mcp\n  bearer_token_env_var: MF79U_CALL_TOKEN</pre></html>');
+    await overview.screenshot({ path: path.join(out, 'mcp-client.png') });
     const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
     const frontend = ['index.html', 'style.css', 'app.js', 'system.js', 'sms-format.js'];
     fs.writeFileSync(path.join(root, 'docs/assets/provenance.json'), JSON.stringify({
@@ -148,9 +153,9 @@ fs.mkdirSync(path.join(root, 'reports'), { recursive: true });
     }, null, 2) + '\n');
     await overview.close();
     const report = { passed: true, fixture: true, deviceAccess: false,
-      widths: [1280, 390, 320], screenshots: 22, checks, errors, unexpectedWrites };
+      widths: [1280, 390, 320], screenshots: 23, checks, errors, unexpectedWrites };
     fs.writeFileSync(path.join(root, 'reports/docs-assets.json'), JSON.stringify(report, null, 2) + '\n');
-    console.log('PASS 30 responsive views, 22 public screenshots + overview; no overflow, JS errors, credentials or device access.');
+    console.log('PASS 30 responsive views, 23 public screenshots + overview; no overflow, JS errors, credentials or device access.');
     await context.close();
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

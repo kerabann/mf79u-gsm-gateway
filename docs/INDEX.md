@@ -1,6 +1,6 @@
 # Documentation index
 
-Updated 2026-10-31. Current entry points appear first; original topic history is retained below.
+Updated 2026-11-30. Current entry points appear first; original topic history is retained below.
 
 ## Start here
 

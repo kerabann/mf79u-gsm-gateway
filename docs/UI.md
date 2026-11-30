@@ -1,12 +1,11 @@
 # WebUI gallery
 
-Captured 2026-10-12 from the repository's HTML/CSS/JavaScript in Chromium.
+Captured 2026-11-30 for v0.11.1 from the repository's HTML/CSS/JavaScript in Chromium.
 These are real browser renders with **synthetic demo data**, not screenshots
 of a connected modem or evidence of network/call readiness. Passwords are blank,
 device identity is omitted, and the sample SMS contains invented text.
 
-The overview is a labeled composition of two cropped screenshots. Every image
-below is a full-page render. Open an image to inspect its original resolution.
+The overview is a labeled composition of two cropped screenshots. The WebUI tabs below are full-page browser renders. Open an image to inspect its original resolution.
 
 ![Desktop and mobile overview](assets/ui-overview.png)
 
@@ -20,6 +19,12 @@ below is a full-page render. Open an image to inspect its original resolution.
 | Wi-Fi | Hotspot or Client, SSID/password, scan/manual selection, security and status. |
 | Network | Shared USB/hotspot subnet, gateway, DHCP pool, DNS and advertised routes. |
 | System | Device information, administrator credentials, SSH, logs and guarded system actions. |
+
+## Connecting an MCP client
+
+The modem hosts its MCP endpoint at `/mcp`. The example below shows the fields reported by `codex mcp get mf79u` for a demonstration USB configuration. Check the URL, transport and bearer-token environment variable, then request the tool list from the client. The [illustrated owner guide](MCP-OWNER-RU.md) covers provisioning, permissions and voice setup.
+
+![Codex CLI configuration for the demo modem](assets/screenshots/mcp-client.png)
 
 ## All screens
 
@@ -143,7 +148,7 @@ with public demo values. It rejects external requests and unexpected writes;
 the only POST is a simulated Wi-Fi scan. It checks ten authenticated views at
 1280/390/320px for overflow, JavaScript errors and blank password fields. The
 eight tabs plus trunk/Client variants produce twenty full-page screenshots;
-two sign-in screenshots and the overview complete the gallery. A sanitized
+two sign-in screenshots, the MCP client example and the overview complete the gallery. A sanitized
 validation report is written under ignored `reports/docs-assets.json`.
 The public [provenance record](assets/provenance.json) contains browser versions,
 source-asset hashes and screenshot hashes so readers can identify the capture.

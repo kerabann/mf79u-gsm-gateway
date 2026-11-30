@@ -13,7 +13,7 @@
     320
   ],
   "sourceAssets": {
-    "index.html": "a07a691ff86b1f209471bde39fd10e6e081fb4b02dfb0fcf7336e853dd6d6ecc",
+    "index.html": "37fcafa5332cdd2977dfc761011d1cba8b17e183bfcbe562c664c4f1b033f9e8",
     "style.css": "7c50683bca8c41610afb06272d4fce630757fa481092b71c68ddf6593f7297ab",
     "app.js": "8e730ff3141f79b4f5dce6193236dbe3903fba5182654491a36562ad3895cc7a",
     "system.js": "1f1020a24d7483411b85169783200a8da75c436a284cd33d0a23a459d4ed5cc3",
@@ -22,91 +22,95 @@
   "screenshots": [
     {
       "file": "screenshots/login-1280.png",
-      "sha256": "5d9e8b695a5133adcef00b13ad23944a45fe43aea1d67313472ff7b36820c590"
+      "sha256": "317a4ac3a0ce85d724d700e9acebe733c38fe10ad7f3c8c4291643abc56d05ed"
     },
     {
       "file": "screenshots/login-390.png",
-      "sha256": "39b2c822684142cebdd822720fed1c1ee5abd3b903028e4fdc82c16d6d5cbd12"
+      "sha256": "14fac4e95fb7e37ea81d9d90ebb91f5e392ba8aee4c11832df26a7c8b6e7b549"
+    },
+    {
+      "file": "screenshots/mcp-client.png",
+      "sha256": "d295256f338be2f89645a263318118b9b9f860f2630fbe61a602188ff10ec3f4"
     },
     {
       "file": "screenshots/mobile-1280.png",
-      "sha256": "de5a77aae2c106a0ddc684c00f87e3667d6574e7f9eaf9019f36ece9c7c25f14"
+      "sha256": "58be4e16aedd26a28e26c9431bdd6421eb6324bd969397abda77254d18de65ab"
     },
     {
       "file": "screenshots/mobile-390.png",
-      "sha256": "9163a1e13335ae17ddf2b55bdd8bd7dc4ae8c8b79ecc5bfd729feaa1e37b5a96"
+      "sha256": "9dbc2e45505350329eabd8aa02792200c8c1425c419cf83a303e7cc702c805ae"
     },
     {
       "file": "screenshots/network-1280.png",
-      "sha256": "932553f506f8c957a1257d0ba25dd2edf52a74628df000355b6f1cd987d3f4f4"
+      "sha256": "89ebd3d291b2ef2512eb2374c004a6d4e287b9563e43d78b5c15146a9af0ace2"
     },
     {
       "file": "screenshots/network-390.png",
-      "sha256": "b9298284a82acb2593a54dc265c04f7ef7672be0a54d74e43c6764fe55786d3d"
+      "sha256": "fd43390fabbe60e2ab0cea03be6d26d15bc8eb4c8b6ba1641bd8a1d2d07aac84"
     },
     {
       "file": "screenshots/sip-1280.png",
-      "sha256": "b5dadcd23a24e6a8154dafe03c850c38a7eaa491dddb4cc2848156b260b78676"
+      "sha256": "8d80d91333770685e798b810b2e30e2e584cd850d7a3c137ce7bd247f3d2fc9e"
     },
     {
       "file": "screenshots/sip-390.png",
-      "sha256": "686dbcb7c10c295b6d9016c0330b8266819e56a9cc46a8360ba1065f74fd9f69"
+      "sha256": "c94f4d2e71b0b14854c2be3ddf6d3cc09ec7c0dc529cba76279bab00ac535bc6"
     },
     {
       "file": "screenshots/sip-trunk-1280.png",
-      "sha256": "f032dfb1168b1ac4af5464aa679003ea41a027a0e083a1591901ddebd25e2f17"
+      "sha256": "d232acf8ffcbc8db424c1230f3ec720645e8bf73efee25e97d94d4016063125b"
     },
     {
       "file": "screenshots/sip-trunk-390.png",
-      "sha256": "ac2f3737e7a8da215f4c4501a42db2882928afa287d4d3ed1a84cde528f4e3c3"
+      "sha256": "5d52e08aaa24e2792dbf55d0a1fdfe26370f7b57cb2a498f577bf75d0f4474f5"
     },
     {
       "file": "screenshots/sms-1280.png",
-      "sha256": "ce086fd85569dfe7318b9b7e14b901e29f1c76dc81d4f3ccccf2afab921a8c26"
+      "sha256": "1bbd777cffeb6b3d75ab3129124fff5c383bb1da98209eecb30867faaf5f1a7c"
     },
     {
       "file": "screenshots/sms-390.png",
-      "sha256": "5314be3984252e5f6f0dd5d46af455c26a8bdd6e761444a260f40bc419011fb2"
+      "sha256": "4d2348be657181cfca39358ff1f6d0960c5837f51198f130a800774e15641f95"
     },
     {
       "file": "screenshots/status-1280.png",
-      "sha256": "c40104cee6a1f8468eb47a69b33809a96750eef0ebec1ecef5ca3808aad09857"
+      "sha256": "94c38fc69fe734d307dbc5db071c7bd3554f458f9bd3603158bca3bb2e261964"
     },
     {
       "file": "screenshots/status-390.png",
-      "sha256": "16cd30535e9304e734b77cd28abfc9339abd475cd6b58e426416d8749966904e"
+      "sha256": "f3cc9fc01b724b2bfb5a058af5bf8b7411d2403a0222a54137e77cbb81a39a4e"
     },
     {
       "file": "screenshots/system-1280.png",
-      "sha256": "4d1bbf8f53c593f931489228d8a3c108b7de9ff201b3fef79c8604dc34c14767"
+      "sha256": "f300a955ed180b644f19dd05f43d954d48e2c5fd486d3d1f1839f2e776f93fe4"
     },
     {
       "file": "screenshots/system-390.png",
-      "sha256": "4fb1dc8a421d8e8dcebb476715ba04eb0cce4d965700f7aa23b9c36c263e3f96"
+      "sha256": "75afc2611701bfa02eef16b8a60de712b949aeda3467a5b6af4981f14eab6d1d"
     },
     {
       "file": "screenshots/webhooks-1280.png",
-      "sha256": "2ef1b7a6553dfdb547a49b31d305c4366bf61f375df0559ddfd65e831d29bd32"
+      "sha256": "33d6e9000004b2ffe01f2827b22aa670780d4b0bd8ae991314a7a362a0fb4cb3"
     },
     {
       "file": "screenshots/webhooks-390.png",
-      "sha256": "d0ddc9b664f8ae061f2ff259e3a206c915c571be23a85ad0b732115b7a92f2a2"
+      "sha256": "ae0dc5492c26bc807d9f43115538281b27edd886d3ca6ba31c326989f57da5a2"
     },
     {
       "file": "screenshots/wifi-1280.png",
-      "sha256": "7cab90193911bdc6a2bf489fb803dbbc6ed76691354820fde0b0d8af3fe2b664"
+      "sha256": "dcefeb29e171e9e9d5f788f08d3196cf3e8bcd9f4afd87ddf226a40996cb9ff0"
     },
     {
       "file": "screenshots/wifi-390.png",
-      "sha256": "69a39e90a21f662b4b89bf31adbfcfca57b5f91530fd175dbd56c104ca968bf7"
+      "sha256": "af8bcee4eb14118543cdabc48f93e14ebe5d5acc2b642ecdd18845516744eb1c"
     },
     {
       "file": "screenshots/wifi-client-1280.png",
-      "sha256": "6cccab74ab9d79e557cfa3d3a38a649e7d1624214227ed05897e8f79878fca7f"
+      "sha256": "80052af6f9b2b1fdaecb6291e2b3614f053a0f0b8bb4da8fc169f013609099e9"
     },
     {
       "file": "screenshots/wifi-client-390.png",
-      "sha256": "c518296080f1c25f589e340050f7694d1257019d519616a503be26dcbdbc2daf"
+      "sha256": "0c937bf2a15b67fbaf5d343ae83486507082f9bfbfa67c49d05dd000e4912146"
     }
   ]
 }

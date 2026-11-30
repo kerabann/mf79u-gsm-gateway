@@ -33,6 +33,8 @@ EXTRAS = {'helpers/detach-control': BUILD / 'detach-control', 'helpers/detach-na
 
 OWNER_FILES = {
     'README.md': 'docs/MCP-OWNER-RU.md',
+    'assets/screenshots/status-1280.png': 'docs/assets/screenshots/status-1280.png',
+    'assets/screenshots/mcp-client.png': 'docs/assets/screenshots/mcp-client.png',
     **{name: name for name in (
         'Makefile', 'scripts/device.py', 'scripts/package.py', 'scripts/configure-mcp.py',
         'scripts/mcp-worker-install.py', 'scripts/mcp-speech-worker.py',
