@@ -216,7 +216,17 @@ func bridgeMCPCall(ctx context.Context, cfg mcpConfig, args mcpCallArgs, progres
 	var cadence *time.Ticker
 	var tick <-chan time.Time
 	var playback [][]byte
+	var finish *mediaEvent
 	for {
+		if finish != nil && len(playback) == 0 {
+			return mcpCallStatus{State: "ended", Reason: "task_finished", Outcome: finish.Outcome, Summary: finish.Summary}
+		}
+		// Pause only worker input while the phone drains its bounded audio queue.
+		// Radio events, cancellation and the playback clock remain selectable.
+		next := incoming
+		if len(playback) >= 25 || finish != nil {
+			next = nil
+		}
 		select {
 		case <-ctx.Done():
 			return end("requested")
@@ -240,7 +250,7 @@ func bridgeMCPCall(ctx context.Context, cfg mcpConfig, args mcpCallArgs, progres
 			if write(message) != nil {
 				return end("audio_disconnected")
 			}
-		case p, ok := <-incoming:
+		case p, ok := <-next:
 			if !ok {
 				return end("audio_disconnected")
 			}
@@ -254,10 +264,8 @@ func bridgeMCPCall(ctx context.Context, cfg mcpConfig, args mcpCallArgs, progres
 				continue
 			}
 			if p.finish != nil {
-				return mcpCallStatus{State: "ended", Reason: "task_finished", Outcome: p.finish.Outcome, Summary: p.finish.Summary}
-			}
-			if len(playback) >= 25 {
-				return end("audio_playback_overrun")
+				finish = p.finish
+				continue
 			}
 			playback = append(playback, p.data)
 		case data, ok := <-radio:
@@ -291,6 +299,9 @@ func bridgeMCPCall(ctx context.Context, cfg mcpConfig, args mcpCallArgs, progres
 				tick = cadence.C
 			case "ENDED":
 				local.Close()
+				if finish != nil {
+					return mcpCallStatus{State: "ended", Reason: "remote_hangup", Outcome: finish.Outcome, Summary: finish.Summary}
+				}
 				if !connected || !ready.FinalizeOnHangup {
 					return end("remote_hangup")
 				}

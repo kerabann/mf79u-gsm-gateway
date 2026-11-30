@@ -88,7 +88,10 @@ build-adb: sdk
 build-helpers: toolchain
 	@cd "$(ROOT)" && $(PYTHON) scripts/build-helpers.py
 
-test: deps sdk build-native build-sip lint test-go test-js test-native test-sip test-workflow
+test: deps sdk build-native build-sip lint test-go test-js test-native test-sip test-workflow test-mcp-live-audio
+.PHONY: test-mcp-live-audio
+test-mcp-live-audio: bootstrap
+	@cd "$(ROOT)" && $(PY) scripts/test-mcp-live-audio.py
 test-workflow:
 	@cd "$(ROOT)" && $(PYTHON) scripts/test-workflow.py
 	@cd "$(ROOT)" && $(PYTHON) $(FW)/test-native-update.py

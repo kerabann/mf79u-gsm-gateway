@@ -5,3 +5,4 @@ capstone==5.0.9
 paramiko==5.0.0
 Pillow==12.1.1
 audioop-lts==0.2.2; python_version >= '3.13'
+websockets==15.0.1

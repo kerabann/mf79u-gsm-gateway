@@ -1,6 +1,6 @@
 # WebUI gallery
 
-Captured 2026-11-30 for v0.11.2 from the repository's HTML/CSS/JavaScript in Chromium.
+Captured 2026-11-30 for v0.11.3 from the repository's HTML/CSS/JavaScript in Chromium.
 These are real browser renders with **synthetic demo data**, not screenshots
 of a connected modem or evidence of network/call readiness. Passwords are blank,
 device identity is omitted, and the sample SMS contains invented text.

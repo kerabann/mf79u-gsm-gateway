@@ -124,7 +124,9 @@ async def stream_call(modem, start, key, observe=None, *, default_voice="marin")
                     size = len(audio) // FRAME * FRAME
                     remainder = audio[size:]
                     for i in range(0, size, FRAME):
-                        playback.put_nowait(audio[i:i + FRAME])
+                        if ending:
+                            break
+                        await playback.put(audio[i:i + FRAME])
                 elif kind == 'response.event' and (answered or ending) and final is None:
                     report = completed(event)
                     if report:
@@ -142,7 +144,7 @@ async def stream_call(modem, start, key, observe=None, *, default_voice="marin")
             while True:
                 if final and final_since is None:
                     final_since = time.monotonic()
-                if final_since is not None and (ending or time.monotonic() - max(final_since, last_voiced) > .6):
+                if final_since is not None and (ending or (playback.empty() and time.monotonic() - max(final_since, last_voiced) > .6)):
                     await modem.send(json.dumps(final, ensure_ascii=False))
                     return
                 try:

@@ -6,8 +6,8 @@ Download `mf79u-owner-macos.zip` and `SHA256SUMS` from the same GitHub Release. 
 
 ```sh
 awk '$2 == "mf79u-owner-macos.zip"' SHA256SUMS | shasum -a 256 -c - &&
-  unzip -q mf79u-owner-macos.zip -d mf79u-v0.11.2
-cd mf79u-v0.11.2
+  unzip -q mf79u-owner-macos.zip -d mf79u-v0.11.3
+cd mf79u-v0.11.3
 make overlay-check
 adb devices
 ```

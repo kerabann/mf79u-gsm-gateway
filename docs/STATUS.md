@@ -8,6 +8,10 @@ The maintained delivery is the device-local userdata overlay. Full NAND/rootfs
 0.9 and SD 0.8 archives are historical and were not flashed or refreshed. Reset
 that preserves/restores a factory profile is designed, not implemented.
 
+## Release v0.11.3
+
+Control and the macOS streaming worker now wait for playback queue space during speech bursts. Control plays queued audio before applying the worker’s finish report and still handles remote hangup. The regression fixtures exercise ordered playback, slow delivery and hangup with synthetic audio. See [playback flow control](MCP.md#playback-flow-control-in-v0113) and the [upgrade instructions for owners](MCP-OWNER-RU.md#обновление-уже-настроенного-комплекта).
+
 ## Release v0.11.2
 
 The macOS owner ZIP includes the prebuilt firmware, host installer with the HTTP server fix verified on v0.11.1, B03 startup helper, installation and recovery instructions, and MCP setup. The owner can verify the overlay offline and run the device preflight from the extracted kit. See [installation](INSTALL.md) and the [Russian owner guide](MCP-OWNER-RU.md).

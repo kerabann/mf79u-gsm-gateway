@@ -53,24 +53,40 @@ if shell('test -x '+imei_helper+' && echo READY')!='READY':
   shell('set -e; chmod 700 '+imei_helper+'.update-next; mv '+imei_helper+'.update-next '+imei_helper+'; sync')
  imei_helper_restored=True
 imei_helper_md5=shell('md5sum '+imei_helper).split()[0]
-new=build/'mf79u-control';packed=build/'control-update.gz';packed.write_bytes(gzip.compress(new.read_bytes(),9,mtime=0));push(packed,data+'/.mf79u-control.update-next.gz')
-restore=backup/'restore.gz';restore.write_bytes(gzip.compress(old.read_bytes(),9,mtime=0));push(restore,'/dev/.mf79u-control.update-restore.gz')
+new = build / 'mf79u-control'
+packed = build / 'control-update.gz'
+packed.write_bytes(gzip.compress(new.read_bytes(), 9, mtime=0))
+restore = backup / 'restore.gz'
+restore.write_bytes(gzip.compress(old.read_bytes(), 9, mtime=0))
+staged = data + '/.mf79u-control.update-next.gz'
+free_userdata = int(shell('df -k /mnt/userdata').splitlines()[-1].split()[3]) * 1024
+if free_userdata < packed.stat().st_size + 512 * 1024:
+    # B03 exposes an unbounded /dev tmpfs and can reclaim clean file cache.
+    mem = {line.split(':')[0]: int(line.split()[1]) * 1024 for line in shell('cat /proc/meminfo').splitlines()}
+    available = mem.get('MemAvailable', mem['MemFree'] + mem.get('Active(file)', 0) + mem.get('Inactive(file)', 0))
+    if available < packed.stat().st_size + restore.stat().st_size + 5 * 1024 * 1024:
+        raise RuntimeError('Insufficient memory for checked Control update staging')
+    staged = '/dev/.mf79u-control.update-next.gz'
+push(packed, staged)
+push(restore, '/dev/.mf79u-control.update-restore.gz')
 pid=int(shell('cat /dev/.mf79u-control.pid'));parent=int(shell("sed -n 's/^PPid:[[:space:]]*//p' /proc/"+str(pid)+"/status"))
 if pid<2 or parent<2 or shell('test /proc/'+str(pid)+'/exe -ef '+data+'/.mf79u-control && grep -q start-control.sh /proc/'+str(parent)+'/cmdline && echo OWNED')!='OWNED':raise RuntimeError('Unexpected Control owner')
 check_sms_idle()
+if json.loads(shell('cat /dev/.mf79u-gateway-status.json')).get('activeCall') or json.loads(shell('cat /dev/.mf79u-native-status.json')).get('callBackend','none') != 'none':
+ raise RuntimeError('Modem call active before Control replacement')
 shell('kill -TERM '+str(pid));wait_exit(pid);wait_exit(parent)
 shell(f'''set -e
 base={data}
 recover() {{ rm -f "$base/.mf79u-control.update-next"; "$base/tools/busybox" gzip -dc /dev/.mf79u-control.update-restore.gz > "$base/.mf79u-control"; chmod 700 "$base/.mf79u-control"; }}
 trap recover EXIT
 rm -f "$base/.mf79u-control"
-"$base/tools/busybox" gzip -dc "$base/.mf79u-control.update-next.gz" > "$base/.mf79u-control.update-next"
+"$base/tools/busybox" gzip -dc "{staged}" > "$base/.mf79u-control.update-next"
 chmod 700 "$base/.mf79u-control.update-next"
 [ "$(md5sum "$base/.mf79u-control.update-next" | cut -d ' ' -f 1)" = "{md5(new)}" ]
 mv "$base/.mf79u-control.update-next" "$base/.mf79u-control"
 sync
 trap - EXIT
-rm -f "$base/.mf79u-control.update-next.gz" /dev/.mf79u-control.update-restore.gz
+rm -f "{staged}" /dev/.mf79u-control.update-restore.gz
 ''')
 push(build/'detach-control','/dev/.mf79u-detach-control');shell('chmod 700 /dev/.mf79u-detach-control; /dev/.mf79u-detach-control; rm /dev/.mf79u-detach-control')
 for _ in range(60):

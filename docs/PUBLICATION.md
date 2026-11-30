@@ -1,6 +1,6 @@
 # Repository presentation
 
-Updated 2026-11-30 for v0.11.2. The gallery and illustrated Mac owner guide use public demonstration data.
+Updated 2026-11-30 for v0.11.3. The gallery and illustrated Mac owner guide use public demonstration data.
 
 ## Public entry points
 

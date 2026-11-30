@@ -63,3 +63,11 @@ existing WebUI keeps its browser authentication.
 `make test-go` exercises MCP authentication and discovery, transactional settings patches, replay and cancellation, worker isolation, transcript cursors, duplicate speech requests and duplex PCM against a simulated modem. `make test-sip` exercises the compiled ARM gateway with synthetic operator events, exact PCM framing and clearing. `make mcp-speech-check` tests local synthesis and recognition, or, with `MCP_ENGINE=openai-live`, measures the real service using synthetic Russian speech on the worker host without a SIM call.
 
 Hardware verification covered authenticated discovery of 21 tools, bidirectional speech and return to idle VoWiFi. In a synthetic streaming test, six replies began in 1.07–1.39 seconds, measured from the end of the question to the first returned voiced PCM on the Mac. Operator network delay is additional.
+
+## Playback flow control in v0.11.3
+
+A provider can deliver speech faster than the modem's 20 ms playback clock. Earlier Control versions closed the voice socket with `audio_playback_overrun` on a full queue. The earlier Mac worker could exit with `asyncio.QueueFull`, which Control reported as `audio_disconnected`. Both failures can be reproduced with bursts of synthetic PCM.
+
+Control pauses reads from the worker audio channel when 25 frames are buffered. The 20 ms playback clock, return audio, cancellation and radio hangup remain active. A worker finish report is applied once queued speech drains or the recipient hangs up. On the Mac, the streaming adapter waits for space in its 75-frame queue. The receive path from the modem stays active during that wait. Both sides preserve frame order.
+
+`make test-go` covers paced and burst output, ordered delivery, a final report arriving before the audio drains, and recipient hangup during a burst. `make test-mcp-live-audio` exercises the streaming adapter with synthetic provider events, including a slow sender and remote hangup. The guarded Control updater accepts the same `HOST_IP` and `HTTP_PORT` transfer settings as the full installer. On low userdata space it stages compressed Control in device RAM after checking memory for the replacement and rollback copies.

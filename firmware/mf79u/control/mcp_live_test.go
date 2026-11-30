@@ -21,10 +21,11 @@ import (
 )
 
 func TestMCPVoiceBridgeDuplex(t *testing.T) {
-	t.Run("worker finish", func(t *testing.T) { checkVoiceDuplex(t, false) })
-	t.Run("recipient hangup", func(t *testing.T) { checkVoiceDuplex(t, true) })
+	t.Run("paced finish", func(t *testing.T) { checkVoiceDuplex(t, true, false) })
+	t.Run("burst finish", func(t *testing.T) { checkVoiceDuplex(t, false, false) })
+	t.Run("recipient hangup", func(t *testing.T) { checkVoiceDuplex(t, false, true) })
 }
-func checkVoiceDuplex(t *testing.T, remoteEnds bool) {
+func checkVoiceDuplex(t *testing.T, paced, remoteEnds bool) {
 	if runtime.GOOS != "linux" {
 		t.Skip("B03 uses Linux Unix sequenced packets")
 	}
@@ -41,7 +42,8 @@ func checkVoiceDuplex(t *testing.T, remoteEnds bool) {
 	listener.SetDeadline(time.Now().Add(6 * time.Second))
 	fromSIM, fromAI := bytes.Repeat([]byte{0x12, 0x34}, 320), bytes.Repeat([]byte{0x56, 0x78}, 320)
 	modemDone, cloudDone := make(chan error, 1), make(chan error, 1)
-	outcome := make(chan struct{})
+	const frames = 80
+	silence := make([]byte, pcmFrameBytes)
 	go func() {
 		modemDone <- func() error {
 			conn, err := listener.AcceptUnix()
@@ -63,16 +65,22 @@ func checkVoiceDuplex(t *testing.T, remoteEnds bool) {
 			if _, err = conn.Write(fromSIM); err != nil {
 				return err
 			}
-			for {
+			for sequence := 1; sequence <= frames; {
 				n, err = conn.Read(packet[:])
 				if err != nil {
-					return errors.New("modem did not receive synthesized PCM")
+					return fmt.Errorf("audio stopped before frame %d: %w", sequence, err)
 				}
-				if bytes.Equal(fromAI, packet[:n]) {
+				if bytes.Equal(packet[:n], silence) {
+					continue
+				}
+				if n != len(fromAI) || packet[0] != byte(sequence) || !bytes.Equal(packet[1:n], fromAI[1:]) {
+					return fmt.Errorf("incorrect audio at frame %d", sequence)
+				}
+				if remoteEnds {
 					break
 				}
+				sequence++
 			}
-			close(outcome)
 			if remoteEnds {
 				if _, err := conn.Write([]byte("ENDED")); err != nil {
 					return err
@@ -117,13 +125,15 @@ func checkVoiceDuplex(t *testing.T, remoteEnds bool) {
 			if err != nil || kind != websocket.BinaryMessage || !bytes.Equal(data, fromSIM) {
 				return errors.New("missing SIM PCM")
 			}
-			if err := ws.WriteMessage(websocket.BinaryMessage, fromAI); err != nil {
-				return err
-			}
-			select {
-			case <-outcome:
-			case <-time.After(time.Second):
-				return errors.New("audio did not play")
+			for sequence := 1; sequence <= frames; sequence++ {
+				frame := bytes.Clone(fromAI)
+				frame[0] = byte(sequence)
+				if err := ws.WriteMessage(websocket.BinaryMessage, frame); err != nil {
+					return err
+				}
+				if paced {
+					time.Sleep(20 * time.Millisecond)
+				}
 			}
 			if remoteEnds {
 				var e struct{ Type, State string }
