@@ -108,7 +108,7 @@ private historical inputs and individual component builds are in [BUILD](docs/BU
 
 ## Install on a supported modem
 
-Read [installation and recovery](docs/INSTALL.md) first. Have ADB access and a
+Download [the prebuilt owner kit](https://github.com/kerabann/mf79u-gsm-gateway/releases/download/v0.11.2/mf79u-owner-macos.zip) and follow [installation and recovery](docs/INSTALL.md). Have ADB access and a
 verified B03 recovery route. Replace the sample serial and host IP with your
 device serial and the USB-reachable computer address.
 

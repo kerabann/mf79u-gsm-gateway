@@ -1,16 +1,20 @@
 # Full overlay installation and recovery
 
-For an authorized idle update that needs a new shared-INI voice mode, the
-checked controller updater supports `--with-sip`. It verifies native/SIP
-executables and ownership, backs up both binaries, stages compressed SIP for
-small userdata, and preserves settings, boot, IMS media and CS artifacts:
-`make task TASK=install-native-update.py ARGS="--install --with-sip" SERIAL=...`.
-Control/UI uses the existing Control-only updater. Receive-policy changes can
-require clear Telegram/SIP forwarding queues immediately before replacement:
-`make task TASK=install-control-update.py ARGS="--require-sms-idle" SERIAL=...`.
-This optional guard also refuses unfinished outgoing SMS jobs. It preserves the
-existing durable inbox/state and native/SIP runtime. Neither update sends calls
-or SMS or changes the selected mode by itself.
+## Install the release on a Mac
+
+Download `mf79u-owner-macos.zip` and `SHA256SUMS` from the same GitHub Release. The ZIP contains the prebuilt B03 overlay, installer and recovery tools. Use Python 3.9+, GNU make and Android Platform Tools. From your downloads directory:
+
+```sh
+awk '$2 == "mf79u-owner-macos.zip"' SHA256SUMS | shasum -a 256 -c - &&
+  unzip -q mf79u-owner-macos.zip -d mf79u-v0.11.2
+cd mf79u-v0.11.2
+make overlay-check
+adb devices
+```
+
+Set `HOST_IP` to the USB-reachable address of the computer, then run the device commands below. Building and packaging are only needed when working from source. Keep the extracted directory for recovery.
+
+## Device preflight and installation
 
 Use only the supported MF79U B03 kernel/CP ABI. Installation uses ADB plus an
 explicit USB-reachable host IP for a temporary, allowlisted HTTP artifact server.
@@ -18,7 +22,6 @@ explicit USB-reachable host IP for a temporary, allowlisted HTTP artifact server
 `ANDROID_SERIAL`. Do not use a historical hard-coded serial for the main installer.
 
 ```sh
-make build package package-check
 make device-status SERIAL=...
 make install-plan SERIAL=... HOST_IP=192.168.0.169
 make install SERIAL=... HOST_IP=192.168.0.169
@@ -68,3 +71,17 @@ runtime readiness afterward. Keep ADB and a verified B03 recovery route availabl
 during first-time provisioning. Rootfs/raw flashing and factory-reset preservation
 are not the maintained deployment workflow. Individual historical installers
 remain accessible through `make task` with their original narrower guards.
+
+## Component updates
+
+For an authorized idle update that needs a new shared-INI voice mode, the
+checked controller updater supports `--with-sip`. It verifies native/SIP
+executables and ownership, backs up both binaries, stages compressed SIP for
+small userdata, and preserves settings, boot, IMS media and CS artifacts:
+`make task TASK=install-native-update.py ARGS="--install --with-sip" SERIAL=...`.
+Control/UI uses the existing Control-only updater. Receive-policy changes can
+require clear Telegram/SIP forwarding queues immediately before replacement:
+`make task TASK=install-control-update.py ARGS="--require-sms-idle" SERIAL=...`.
+This optional guard also refuses unfinished outgoing SMS jobs. It preserves the
+existing durable inbox/state and native/SIP runtime. Neither update sends calls
+or SMS or changes the selected mode by itself.

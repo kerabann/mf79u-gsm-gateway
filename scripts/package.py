@@ -33,6 +33,8 @@ EXTRAS = {'helpers/detach-control': BUILD / 'detach-control', 'helpers/detach-na
 
 OWNER_FILES = {
     'README.md': 'docs/MCP-OWNER-RU.md',
+    'INSTALL.md': 'docs/INSTALL.md',
+    'dist/mf79u-gateway.tar.gz': 'dist/mf79u-gateway.tar.gz',
     'assets/screenshots/status-1280.png': 'docs/assets/screenshots/status-1280.png',
     'assets/screenshots/mcp-client.png': 'docs/assets/screenshots/mcp-client.png',
     **{name: name for name in (
@@ -40,7 +42,7 @@ OWNER_FILES = {
         'scripts/mcp-worker-install.py', 'scripts/mcp-speech-worker.py',
         'scripts/mcp_live_audio.py', 'scripts/mcp_live_check.py',
         'firmware/mf79u/profiles/b03/link-abi.json', 'firmware/mf79u/profiles/b03/kernel-abi.json',
-        'firmware/mf79u/control/VERSION',
+        'firmware/mf79u/control/VERSION', 'firmware/mf79u/adb_boot.py',
     )},
 }
 OWNER_ZIP = 'mf79u-owner-macos.zip'
@@ -52,7 +54,8 @@ def write_owner(path):
             entry = zipfile.ZipInfo(name)
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
-            archive.writestr(entry, (ROOT / source).read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
+            compression = zipfile.ZIP_STORED if name.endswith('.tar.gz') else zipfile.ZIP_DEFLATED
+            archive.writestr(entry, (ROOT / source).read_bytes(), compress_type=compression)
 
 
 def sums(dist):
@@ -115,13 +118,16 @@ def check(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--check', action='store_true')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--check', action='store_true')
+    modes.add_argument('--check-overlay', action='store_true')
     args = parser.parse_args()
     dist = ROOT / 'dist'
-    path = ROOT / os.environ.get('PACKAGE', 'dist/mf79u-gateway.tar.gz') if args.check else dist / 'mf79u-gateway.tar.gz'
-    if args.check:
+    path = dist / 'mf79u-gateway.tar.gz'
+    if args.check or args.check_overlay:
+        path = ROOT / os.environ.get('PACKAGE', str(path))
         manifest = check(path)
-        if path == dist / "mf79u-gateway.tar.gz":
+        if args.check and path == dist / "mf79u-gateway.tar.gz":
             check_release(dist, manifest)
         print('PASS package hashes, complete', len(manifest['files']), 'file allowlist, path safety and PCM contract.')
         return

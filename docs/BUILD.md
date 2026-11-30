@@ -89,4 +89,4 @@ optional and are not part of firmware builds or `make ci`; see [UI](UI.md).
 
 ## Release downloads
 
-`make package package-check` produces the B03 userdata overlay, the macOS owner kit for a provisioned modem, the overlay manifest and `SHA256SUMS` in `dist/`. Download all four assets to one directory and run `shasum -a 256 -c SHA256SUMS` before unpacking. The owner kit includes its [setup guide](MCP-OWNER-RU.md) as `README.md`. To install the overlay on a compatible modem, use the tagged source checkout and the [installation procedure](INSTALL.md).
+`make package package-check` produces the B03 userdata overlay, the standalone macOS installer and MCP owner kit, the overlay manifest and `SHA256SUMS` in `dist/`. Download all four assets to one directory and run `shasum -a 256 -c SHA256SUMS` before unpacking. The owner kit includes its [setup guide](MCP-OWNER-RU.md) as `README.md`. The same ZIP includes the overlay under `dist/`, the B03 startup helper and the [installation procedure](INSTALL.md). Run `make overlay-check` in the extracted ZIP.

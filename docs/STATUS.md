@@ -8,6 +8,10 @@ The maintained delivery is the device-local userdata overlay. Full NAND/rootfs
 0.9 and SD 0.8 archives are historical and were not flashed or refreshed. Reset
 that preserves/restores a factory profile is designed, not implemented.
 
+## Release v0.11.2
+
+The macOS owner ZIP includes the prebuilt firmware, host installer with the HTTP server fix verified on v0.11.1, B03 startup helper, installation and recovery instructions, and MCP setup. The owner can verify the overlay offline and run the device preflight from the extracted kit. See [installation](INSTALL.md) and the [Russian owner guide](MCP-OWNER-RU.md).
+
 ## MCP voice and administration, 2026-11-30
 
 Release v0.11.1 adds 21 Streamable HTTP MCP tools for SIM calling, interactive speech and administration. Hardware verification covered device discovery, redacted settings, two-way audio and clearing. The release adds an optional voice ID with pre-dial confirmation, a macOS owner kit with offline illustrations, and SHA-256 checksums. The [WebUI gallery](UI.md) shows the release on desktop and mobile. The fixed PCM contract is shared by all voice adapters. See the [owner guide](MCP-OWNER-RU.md) and [media protocol](MCP.md).

@@ -112,6 +112,11 @@ migration-coverage:
 	@cd "$(ROOT)" && $(PYTHON) scripts/audit.py --migration
 package: build
 	@cd "$(ROOT)" && $(PYTHON) scripts/package.py
+.PHONY: test-owner-kit overlay-check
+test-owner-kit: package
+	@cd "$(ROOT)" && $(PYTHON) scripts/test-owner-kit.py
+overlay-check:
+	@cd "$(ROOT)" && $(PYTHON) scripts/package.py --check-overlay
 package-check:
 	@cd "$(ROOT)" && $(PYTHON) scripts/package.py --check
 vendor-import: bootstrap
@@ -134,4 +139,4 @@ task: bootstrap
 	@cd "$(ROOT)" && $(PY) scripts/task.py
 clean:
 	@cd "$(ROOT)" && $(PYTHON) scripts/clean.py
-ci: workflow-check build test package package-check audit
+ci: workflow-check build test package package-check test-owner-kit audit
