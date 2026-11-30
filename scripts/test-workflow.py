@@ -6,6 +6,9 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
+from urllib.error import HTTPError
+from urllib.request import urlopen
 import subprocess
 import tempfile
 import tarfile
@@ -80,6 +83,18 @@ with tempfile.TemporaryDirectory(prefix='mf79u-workflow-test-') as directory:
             pass
         else:
             raise AssertionError('Unsafe package accepted: ' + case)
+
+# Exercise the actual temporary HTTP server before stopping any device services.
+with mock.patch.dict(os.environ, {'HOST_IP': '127.0.0.1', 'HTTP_PORT': '0'}):
+    with device.server({'probe': b'fixture'}) as url:
+        with urlopen(url + '/probe', timeout=3) as response:
+            assert response.read() == b'fixture'
+        try:
+            urlopen(url + '/unlisted', timeout=3)
+        except HTTPError as error:
+            assert error.code == 404
+        else:
+            raise AssertionError('Artifact server returned an unlisted file')
 
 # Largest compressed replacement happens while the disk is emptiest; shrinking
 # files earn no credit, BusyBox's old inode remains until the atomic rename.

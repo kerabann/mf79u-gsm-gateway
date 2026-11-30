@@ -12,6 +12,12 @@ that preserves/restores a factory profile is designed, not implemented.
 
 Release v0.11.1 adds 21 Streamable HTTP MCP tools for SIM calling, interactive speech and administration. Hardware verification covered device discovery, redacted settings, two-way audio and clearing. The release adds an optional voice ID with pre-dial confirmation, a macOS owner kit with offline illustrations, and SHA-256 checksums. The [WebUI gallery](UI.md) shows the release on desktop and mobile. The fixed PCM contract is shared by all voice adapters. See the [owner guide](MCP-OWNER-RU.md) and [media protocol](MCP.md).
 
+### v0.11.1 device installation
+
+The published B03 userdata overlay was installed on an idle modem after the compatibility and storage checks. A checked software reboot activated its pinned CS driver. Runtime hashes and process ownership passed, existing settings and MCP credentials were preserved, and IMS and voice returned to ready over VoWiFi. A host-side correction to the temporary HTTP artifact server was needed during installation. Its loopback regression covers successful delivery and rejection of unlisted files.
+
+Authenticated live MCP discovery reported version 0.11.1 with 21 administrative tools and five call-role tools. The macOS OpenAI Live worker reconnected with the existing configuration. A synthetic Russian speech check verified three answers, interruption handling and the final outcome. From the end of each question to the first voiced PCM frame, the Mac measured 1267, 1429 and 1395 ms. Verification did not dial a SIM number.
+
 ## Five-minute call limit removed and installed, 2026-10-31
 
 Five retained outgoing calls cleared locally after299–300 seconds from

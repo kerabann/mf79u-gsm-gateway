@@ -322,13 +322,14 @@ def server(directory):
             pass
     ip = os.environ.get('HOST_IP', '192.168.0.169')
     port = int(os.environ.get('HTTP_PORT', '18089'))
-    http = http.server.ThreadingHTTPServer((ip, port), Handler)
-    threading.Thread(target=http.serve_forever, daemon=True).start()
-    try:
-        yield 'http://' + ip + ':' + str(port)
-    finally:
-        http.shutdown()
-        http.server_close()
+    with http.server.ThreadingHTTPServer((ip, port), Handler) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield 'http://' + ip + ':' + str(server.server_port)
+        finally:
+            server.shutdown()
+            thread.join()
 
 
 def put(target, data, url, index):

@@ -36,6 +36,7 @@ VoWiFi runtime, LED, System/SSH/SD helpers and supervisors together. Embedded UI
 and REST are part of Control. Private IMS is derived from the device original
 using the checked recipe. Startup patches install ADB autoboot, management
 autostart, vendor-service policy, the boot-wait page and IMEI authorization.
+The host-side workflow tests the temporary HTTP server on loopback and then checks reachability from the modem before stopping services.
 This modifies selected checked rootfs files, returning it read-only; no partition
 image/raw flash or identity write is performed.
 
