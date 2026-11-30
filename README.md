@@ -10,6 +10,7 @@ embedded WebUI, and run the voice stack on the modem itself.
 
 [UI gallery](docs/UI.md) · [Architecture](docs/ARCHITECTURE.md) ·
 [Build](docs/BUILD.md) · [Installation](docs/INSTALL.md) ·
+[MCP owner guide (русский)](docs/MCP-OWNER-RU.md) · [MCP protocol](docs/MCP.md) ·
 [Current status](docs/STATUS.md) · [Documentation](docs/INDEX.md)
 
 ![Desktop and mobile administration UI, rendered with synthetic demo data](docs/assets/ui-overview.png)
@@ -18,6 +19,7 @@ embedded WebUI, and run the voice stack on the modem itself.
 
 | Area | Capabilities |
 | --- | --- |
+| **MCP** | Call through a SIM and manage settings from an authenticated MCP client. Pair a local speech worker, a streaming OpenAI adapter or a compatible voice engine. |
 | **SIM voice** | VoLTE/IMS and GSM circuit-switched calls; AUTO selection and fallback; VoWiFi through a SIM-authenticated ePDG tunnel over Wi-Fi Client or USB internet. |
 | **SIP** | External PBX trunk or built-in single-client registrar; Disabled mode; trunk UDP/TCP/TLS; configurable Opus, G.722, G.711 A-law/µ-law and G.729; caller ID and privacy separate from SIP authentication. |
 | **SMS** | Inbox, Unicode sending and message management; authenticated REST API and SIP MESSAGE; private IMS inbox for VoWiFi; multipart receive assembly; optional Telegram forwarding and confirmed-delivery deletion. |

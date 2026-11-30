@@ -1,12 +1,16 @@
 # Current project status
 
-Updated 2026-10-31. This Git repository is the new source of truth. The complete
+Updated 2026-11-30. This Git repository is the new source of truth. The complete
 original topic documentation and test sources have been imported. The migration
 is packaging/build work; it does not itself constitute a new physical call test.
 
 The maintained delivery is the device-local userdata overlay. Full NAND/rootfs
 0.9 and SD 0.8 archives are historical and were not flashed or refreshed. Reset
 that preserves/restores a factory profile is designed, not implemented.
+
+## MCP voice and administration, 2026-11-30
+
+Release v0.11.0 adds 21 Streamable HTTP MCP tools for SIM calling, interactive speech and administration. Hardware verification covered device discovery, redacted settings, two-way audio and clearing. The release adds an optional voice ID with pre-dial confirmation, a macOS owner kit and SHA-256 checksums. The fixed PCM contract is shared by all voice adapters. See the [owner guide](MCP-OWNER-RU.md) and [media protocol](MCP.md).
 
 ## Five-minute call limit removed and installed, 2026-10-31
 

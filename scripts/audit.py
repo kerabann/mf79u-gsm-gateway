@@ -57,7 +57,8 @@ def migration(strict=False):
 
 def publication():
     files = candidate_files()
-    forbidden = {'settings.json', 'gateway.ini', 'phone.json', 'connection.json', 'ssh.password', '.env'}
+    forbidden = {'settings.json', 'gateway.ini', 'phone.json', 'connection.json', 'ssh.password', '.env', 'mcp-voice.json',
+                 'mcp-client.json', 'mcp-call-receipts.json', 'openai-voice.key'}
     issues = []
     for path in files:
         rel = path.relative_to(ROOT)

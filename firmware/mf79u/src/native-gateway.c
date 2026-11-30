@@ -42,6 +42,7 @@ static unsigned cs_epoch,cs_call_id,cs_sequence;
 static struct mf79u_voice_policy voice;
 static enum mf79u_voice_backend notified_backend;
 static int clearing_requested,loss_notified;
+static int mcp_owner;
 static int registered, active_call, codec_factory, frontend, wb_advertised;
 static int voice_ready, eps_state=-1, cs_state=-1;
 static int vowifi_had_tunnel, vowifi_registration_rejected;
@@ -118,6 +119,12 @@ static void event(const char *s) {
 }
 static void interrupted(int s) { (void)s; stopping=1; }
 static int send_sip(const char *text);
+static int send_voice(const char *text) {
+    if(!mcp_owner)return send_sip(text);
+    char message[32];
+    snprintf(message,sizeof(message),"MCP_%s",text);
+    return send_sip(message);
+}
 static int query_ims(const char *command);
 static void reconcile_voice(void);
 static void cs_line(const char *line);
@@ -132,7 +139,7 @@ static void cellular_ended(enum mf79u_voice_backend backend) {
     active_call=0;clearing_requested=loss_notified=0;cs_call_id=0;
     mf79u_voice_ended(&voice);
     if(backend==MF79U_VOICE_CS)mf79u_led_notify((const unsigned char *)"^CEND: 8",8);
-    send_sip("ENDED");reconcile_voice();
+    send_voice("ENDED");mcp_owner=0;reconcile_voice();
 }
 static void hangup_owned(void) {
     if(clearing_requested || voice.owner==MF79U_VOICE_NONE)return;
@@ -145,7 +152,7 @@ static void reconcile_voice(void) {
         (!voice_mode_vowifi_only(effective_mode) || (ims_wifi && vowifi_tunnel_ready())),
         cs_state==1 || cs_state==5,cs_voice>0 && cs_epoch && !cs_suspended && ims<0,effective_mode!=VOICE_VOLTE && !voice_mode_vowifi_only(effective_mode) && cs_ready};
     mf79u_voice_reconcile(&voice,&in,(unsigned long)monotonic());
-    if(voice.end_call && !loss_notified){hangup_owned();send_sip("ENDED");loss_notified=1;}
+    if(voice.end_call && !loss_notified){hangup_owned();send_voice("ENDED");loss_notified=1;}
     enum mf79u_voice_backend usable=voice.end_call?MF79U_VOICE_NONE:voice.selected;
     if(usable!=notified_backend) {
         send_sip(usable==MF79U_VOICE_IMS?"READY":usable==MF79U_VOICE_CS?"BACKEND cs":"NOT_READY");
@@ -311,11 +318,11 @@ static void native_event(char *text) {
                 active_call=1;send_sip("INCOMING");
             } else if(state==6)cellular_ended(MF79U_VOICE_IMS);
             else if(mf79u_voice_event_current(&voice,MF79U_VOICE_IMS)) {
-                if(state==3)send_sip("ALERT");
-                else if(state==0)send_sip("CONNECTED");
+                if(state==3)send_voice("ALERT");
+                else if(state==0)send_voice("CONNECTED");
             }
         } else if(!strncmp(line,"^CONN:",6)) {
-            if(mf79u_voice_event_current(&voice,MF79U_VOICE_IMS))send_sip("CONNECTED");
+            if(mf79u_voice_event_current(&voice,MF79U_VOICE_IMS))send_voice("CONNECTED");
         } else if(!strncmp(line,"^CEND:",6))cellular_ended(MF79U_VOICE_IMS);
     }
 }
@@ -378,27 +385,31 @@ static int ims_messages(void) {
     return errno==ENOMSG?0:-1;
 }
 static void sip_line(const char *line) {
-    if(!strncmp(line,"DIAL ",5) && number(line+5)) {
+    int mcp_dial=!strncmp(line,"MCP_DIAL ",9);
+    if(mcp_dial || !strncmp(line,"DIAL ",5)) {
+        const char *destination=line+(mcp_dial?9:5);
         read_voice_mode();
         reconcile_voice();enum mf79u_voice_backend backend=voice.selected;
         int access_ok=!voice_mode_vowifi_only(requested_mode) || (backend==MF79U_VOICE_IMS && ims_wifi && vowifi_tunnel_ready());
-        if(!call_action_allowed(access_ok && backend!=MF79U_VOICE_NONE && !voice.end_call,voice_enabled(),ring_only()) ||
-           !mf79u_voice_admit(&voice,backend)){send_sip("ENDED");event("outgoing_call_blocked");return;}
+        if(!number(destination) || !call_action_allowed(access_ok && backend!=MF79U_VOICE_NONE && !voice.end_call,voice_enabled(),ring_only()) ||
+           !mf79u_voice_admit(&voice,backend)){send_sip(mcp_dial?"MCP_REJECTED":"ENDED");event("outgoing_call_blocked");return;}
+        mcp_owner=mcp_dial;
+        if(mcp_owner && send_voice("ACCEPTED")){cellular_ended(backend);return;}
         int failed=0;
         if(backend==MF79U_VOICE_CS) {
             if(cs_sequence==UINT32_MAX)failed=1;
-            else {cs_call_id=++cs_sequence;failed=send_cs("DIAL",cs_call_id,line+5);}
+            else {cs_call_id=++cs_sequence;failed=send_cs("DIAL",cs_call_id,destination);}
         } else {
-            char text[48];snprintf(text,sizeof(text),"ATD%s;",line+5);
+            char text[48];snprintf(text,sizeof(text),"ATD%s;",destination);
             failed=query_ims(text);memset(text,0,sizeof(text));
         }
         if(failed){cellular_ended(backend);event("cellular_dial_failed");return;}
         active_call=1;clearing_requested=loss_notified=0;
         if(backend==MF79U_VOICE_CS)mf79u_led_notify((const unsigned char *)"^DSCI: 8,0,2",12);
         event(backend==MF79U_VOICE_CS?"cs_outgoing_call":"outgoing_call");
-    } else if(!strcmp(line,"HANGUP")) {
+    } else if(!strcmp(line,mcp_owner?"MCP_HANGUP":"HANGUP")) {
         hangup_owned();event("call_ended");
-    } else if(!strcmp(line,"ANSWER")) {
+    } else if(!mcp_owner && !strcmp(line,"ANSWER")) {
         read_voice_mode();
         reconcile_voice();
         int access_ok=!voice_mode_vowifi_only(requested_mode) || (voice.owner==MF79U_VOICE_IMS && ims_wifi && vowifi_tunnel_ready());
@@ -459,8 +470,8 @@ static void cs_line(const char *line) {
     if(voice.owner!=MF79U_VOICE_CS || e.id!=cs_call_id)return;
     if(e.kind==CSV_ENDED)cellular_ended(MF79U_VOICE_CS);
     else if(mf79u_voice_event_current(&voice,MF79U_VOICE_CS)) {
-        if(e.kind==CSV_ALERT)send_sip("ALERT");
-        else if(e.kind==CSV_CONNECTED){mf79u_led_notify((const unsigned char *)"^CONN: 8",8);send_sip("CONNECTED");}
+        if(e.kind==CSV_ALERT)send_voice("ALERT");
+        else if(e.kind==CSV_CONNECTED){mf79u_led_notify((const unsigned char *)"^CONN: 8",8);send_voice("CONNECTED");}
     }
 }
 struct lines {char data[2048];size_t used;};

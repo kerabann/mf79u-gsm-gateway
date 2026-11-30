@@ -7,6 +7,7 @@ import io
 import json
 import os
 import tarfile
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 FW = ROOT / 'firmware/mf79u'
@@ -28,6 +29,46 @@ EXTRAS = {'helpers/detach-control': BUILD / 'detach-control', 'helpers/detach-na
           'helpers/adb-boot': BUILD / 'mf79u-adb-boot', 'recipes/private-ims.json': FW / 'profiles/b03/private-ims-patch.json',
           'recipes/kernel-abi.json': FW / 'profiles/b03/kernel-abi.json',
           'recipes/boot-wait.html': FW / 'boot-wait.html'}
+
+
+OWNER_FILES = {
+    'README.md': 'docs/MCP-OWNER-RU.md',
+    **{name: name for name in (
+        'Makefile', 'scripts/device.py', 'scripts/package.py', 'scripts/configure-mcp.py',
+        'scripts/mcp-worker-install.py', 'scripts/mcp-speech-worker.py',
+        'scripts/mcp_live_audio.py', 'scripts/mcp_live_check.py',
+        'firmware/mf79u/profiles/b03/link-abi.json', 'firmware/mf79u/profiles/b03/kernel-abi.json',
+        'firmware/mf79u/control/VERSION',
+    )},
+}
+OWNER_ZIP = 'mf79u-owner-macos.zip'
+
+
+def write_owner(path):
+    with zipfile.ZipFile(path, 'w') as archive:
+        for name, source in sorted(OWNER_FILES.items()):
+            entry = zipfile.ZipInfo(name)
+            entry.create_system = 3
+            entry.external_attr = 0o100644 << 16
+            archive.writestr(entry, (ROOT / source).read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
+
+
+def sums(dist):
+    return ''.join(sha((dist / name).read_bytes()) + '  ' + name + chr(10)
+                   for name in ('mf79u-gateway.tar.gz', OWNER_ZIP, 'manifest.json'))
+
+
+def check_release(dist, manifest):
+    with zipfile.ZipFile(dist / OWNER_ZIP) as archive:
+        if sorted(archive.namelist()) != sorted(OWNER_FILES):
+            raise ValueError('Unexpected owner kit contents')
+        for name, source in OWNER_FILES.items():
+            if archive.read(name) != (ROOT / source).read_bytes():
+                raise ValueError('Owner kit mismatch: ' + name)
+    if json.loads((dist / 'manifest.json').read_bytes()) != manifest:
+        raise ValueError('Release manifest mismatch')
+    if (dist / 'SHA256SUMS').read_text() != sums(dist):
+        raise ValueError('Release checksum list mismatch')
 
 
 def sha(data):
@@ -78,11 +119,13 @@ def main():
     path = ROOT / os.environ.get('PACKAGE', 'dist/mf79u-gateway.tar.gz') if args.check else dist / 'mf79u-gateway.tar.gz'
     if args.check:
         manifest = check(path)
+        if path == dist / "mf79u-gateway.tar.gz":
+            check_release(dist, manifest)
         print('PASS package hashes, complete', len(manifest['files']), 'file allowlist, path safety and PCM contract.')
         return
     output = files()
     # Link-only SDK/vendor dumps/configuration never appear in this allowlist.
-    manifest = {'schema': 1, 'device': 'MF79U B03', 'delivery': 'userdata-overlay',
+    manifest = {'schema': 1, 'version': (FW / 'control/VERSION').read_text().strip(), 'device': 'MF79U B03', 'delivery': 'userdata-overlay',
                 'pcm': {'format': 's16le', 'channels': 1, 'rate': 16000, 'samples': 320},
                 'vendor_binary_included': False, 'private_ims': 'derive on installer host from the checksum-verified device binary',
                 'files': {name: {'sha256': sha(data), 'md5': hashlib.md5(data).hexdigest(), 'bytes': len(data),
@@ -97,8 +140,9 @@ def main():
             member.mtime = 0
             archive.addfile(member, io.BytesIO(data))
     (dist / 'manifest.json').write_bytes(output['manifest.json'])
-    (dist / 'SHA256SUMS').write_text(sha(path.read_bytes()) + '  ' + path.name + '\n')
-    check(path)
+    write_owner(dist / OWNER_ZIP)
+    (dist / 'SHA256SUMS').write_text(sums(dist))
+    check_release(dist, check(path))
     print('PASS deterministic complete overlay:', len(manifest['files']), 'files,', path.stat().st_size, 'compressed bytes.')
 
 

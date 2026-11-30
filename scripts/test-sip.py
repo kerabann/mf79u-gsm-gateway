@@ -10,6 +10,7 @@ commands = [
     "touch /tmp/MF79U_ISOLATED_FIXTURE",
     'qemu-arm firmware/mf79u/build/sip-codec-selftest',
     'qemu-arm firmware/mf79u/build/pcm-network-selftest',
+    'python3 firmware/mf79u/test-mcp-voice-bridge.py --gateway /work/firmware/mf79u/build/sip-fixture-gateway',
     'python3 firmware/mf79u/test-sip-registrar.py --gateway /work/firmware/mf79u/build/sip-fixture-gateway',
     'python3 firmware/mf79u/test-sip-registrar.py --backend cs --gateway /work/firmware/mf79u/build/sip-fixture-gateway',
     'python3 firmware/mf79u/test-sip-sms.py --gateway /work/firmware/mf79u/build/sip-fixture-gateway',

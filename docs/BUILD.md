@@ -86,3 +86,7 @@ is part of the workflow.
 regenerates the public desktop/mobile gallery from a disposable loopback fixture.
 It does not require ADB or read any live settings. These npm dependencies are
 optional and are not part of firmware builds or `make ci`; see [UI](UI.md).
+
+## Release downloads
+
+`make package package-check` produces the B03 userdata overlay, the macOS owner kit for a provisioned modem, the overlay manifest and `SHA256SUMS` in `dist/`. Download all four assets to one directory and run `shasum -a 256 -c SHA256SUMS` before unpacking. The owner kit includes its [setup guide](MCP-OWNER-RU.md) as `README.md`. To install the overlay on a compatible modem, use the tagged source checkout and the [installation procedure](INSTALL.md).

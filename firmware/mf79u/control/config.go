@@ -328,3 +328,27 @@ func validateVoWiFi(v VoWiFi, lan Network) error {
 	}
 	return nil
 }
+
+// saveSettingsLocked applies the same validation and persistence to both
+// whole-form WebUI writes and MCP patches. The caller holds App.mu.
+func (a *App) saveSettingsLocked(value Settings) (int, error) {
+	if a.native && value.VoiceMode == "VOWIFI_SMS" && nativeRuntime()["vowifiCellularSmsSupported"] != true {
+		return 409, errors.New("Update the native runtime before enabling VoWiFi with GSM SMS")
+	}
+	if a.pending != "" {
+		return 409, errors.New("Confirm or roll back the network changes first")
+	}
+	value.SIP.ExtensionPasswordSet, value.SIP.PasswordSet, value.WiFi.PasswordSet = false, false, false
+	if err := migrateLAN(&value.LAN); err != nil {
+		return 400, err
+	}
+	if err := validate(value); err != nil {
+		return 400, err
+	}
+	data, _ := json.MarshalIndent(value, "", "  ")
+	if err := atomicFile(filepath.Join(a.dir, "settings.json"), data, 0600); err != nil {
+		return 500, errors.New("Could not save settings")
+	}
+	a.settings = value
+	return 200, nil
+}

@@ -75,3 +75,11 @@ between supported paths. SIM credentials remain on the SIM and device memory.
 The kernel module's fixed CP ABI is exact-B03 and ownership-guarded. It remains
 pinned when suspended because B03 does not provide a fetched-callback lifetime
 barrier. Process/control ownership and idle checks precede every install.
+
+
+## MCP-controlled voice and administration
+
+Control serves an authenticated Streamable HTTP MCP endpoint with separate
+call-only and administration tokens. Its voice bridge uses the SIP process's
+PCM2 endpoint through a private Unix socket. The native controller owns call
+admission and clearing for both SIP and MCP legs. An authenticated WebSocket carries 16 kHz mono PCM16LE to a selectable voice worker. The Mac worker can connect directly to a streaming speech model or provide recognition and synthesis to a text-only MCP client. See [MCP setup and tools](MCP.md).

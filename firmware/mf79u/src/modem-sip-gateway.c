@@ -44,6 +44,8 @@ static pjsua_conf_port_id pcm_slot;
 static int from_sim, ready, rx=-1, tx=-1, stopping, released;
 static const char *cellular_backend="none";
 static int sip_active;
+static int mcp_listener=-1,mcp_peer=-1;
+static enum { MCP_IDLE,MCP_REQUESTED,MCP_DIALING,MCP_CONNECTED,MCP_CLEARING } mcp_state;
 static volatile sig_atomic_t interrupted;
 static unsigned long frames_in,frames_out,nonzero_in,nonzero_out;
 static struct mf79u_pcm_queue downlink;
@@ -62,7 +64,7 @@ static void signal_reload(int s){(void)s;reload_requested=1;}
 static void status_file(void){
     pjsua_acc_info ai;memset(&ai,0,sizeof(ai));if(sip_active)pjsua_acc_get_info(account,&ai);
     FILE *f=fopen(MF79U_SIP_STATUS_BASE ".tmp","w");if(!f)return;
-    fprintf(f,"{\"version\":\"0.8\",\"running\":true,\"pid\":%ld,\"imsReady\":%s,\"voiceReady\":%s,\"voiceBackend\":\"%s\",\"activeCall\":%s,\"role\":\"%s\",\"registerMode\":%s,\"registered\":%s,\"localRegistered\":%s,\"localRegistrationExpires\":%u,\"registrationCode\":%d,\"codec\":\"%s\"}\n",(long)getpid(),ready && !strcmp(cellular_backend,"ims")?"true":"false",ready?"true":"false",cellular_backend,call!=PJSUA_INVALID_ID?"true":"false",settings.role,settings.registration?"true":"false",ai.status==200?"true":"false",sip_binding_remaining()?"true":"false",sip_binding_remaining(),ai.status,active_codec);
+    fprintf(f,"{\"version\":\"0.8\",\"running\":true,\"pid\":%ld,\"imsReady\":%s,\"voiceReady\":%s,\"voiceBackend\":\"%s\",\"activeCall\":%s,\"role\":\"%s\",\"registerMode\":%s,\"registered\":%s,\"localRegistered\":%s,\"localRegistrationExpires\":%u,\"registrationCode\":%d,\"codec\":\"%s\"}\n",(long)getpid(),ready && !strcmp(cellular_backend,"ims")?"true":"false",ready?"true":"false",cellular_backend,(call!=PJSUA_INVALID_ID || mcp_state!=MCP_IDLE)?"true":"false",settings.role,settings.registration?"true":"false",ai.status==200?"true":"false",sip_binding_remaining()?"true":"false",sip_binding_remaining(),ai.status,active_codec);
     fclose(f);rename(MF79U_SIP_STATUS_BASE ".tmp",MF79U_SIP_STATUS_BASE ".json");
 }
 #include "sip-registrar.h"
@@ -79,6 +81,7 @@ static int trusted_peer(const char *ip){
 }
 #include "sip-sms.h"
 static unsigned pcm_rate=8000,pcm_samples=160,pcm_bytes=320;
+#include "mcp-voice-bridge.h"
 #ifdef MF79U_SIP_PCM_LEVELS
 /* Diagnostic build only: aggregate levels, never sample/packet contents. */
 struct pcm_levels {unsigned frames,peak,active,samples;uint64_t energy;};
@@ -172,7 +175,7 @@ static void incoming(pjsua_acc_id acc,pjsua_call_id id,pjsip_rx_data *rdata){
         pjsua_call_answer(id,403,NULL,NULL);puts("REJECT_PEER");return;
     }
     if(!ready || stopping){pjsua_call_answer(id,503,NULL,NULL);return;}
-    if(call!=PJSUA_INVALID_ID){pjsua_call_answer(id,486,NULL,NULL);return;}
+    if(call!=PJSUA_INVALID_ID || mcp_state!=MCP_IDLE){pjsua_call_answer(id,486,NULL,NULL);return;}
     pjsip_uri *uri=pjsip_uri_get_uri(rdata->msg_info.msg->line.req.uri);
     if(!PJSIP_URI_SCHEME_IS_SIP(uri)){pjsua_call_answer(id,484,NULL,NULL);return;}
     pj_str_t user=((pjsip_sip_uri*)uri)->user;
@@ -279,6 +282,7 @@ static void close_sip(void){
     memset(&downlink,0,sizeof(downlink));
 }
 static void command(const char *line){
+    if(mcp_native_event(line))return;
     /* READY remains the compatible IMS command for older controllers. */
     if(!strcmp(line,"READY") || !strcmp(line,"BACKEND ims") || !strcmp(line,"BACKEND cs")){
         cellular_backend=!strcmp(line,"BACKEND cs")?"cs":"ims";
@@ -342,11 +346,12 @@ int main(int argc,char **argv){
     setvbuf(stdout,NULL,_IONBF,0);setvbuf(stdin,NULL,_IONBF,0);
     signal(SIGHUP,signal_reload);signal(SIGTERM,signal_stop);signal(SIGINT,signal_stop);
     int result=initialise();if(result){printf("GATEWAY_INIT_FAILED %d\n",result);pjsua_destroy();return result;}
+    if(pcm_rate==16000)mcp_listen();
     puts(sip_active?"GATEWAY_LISTENING":"GATEWAY_DISABLED");status_file();char line[128];
     while(!stopping && !interrupted){
         if(sip_active)pjsua_handle_events(20);else usleep(20000);
         sms_tick();
-        if(reload_requested && call==PJSUA_INVALID_ID){
+        if(reload_requested && call==PJSUA_INVALID_ID && mcp_state==MCP_IDLE){
             reload_requested=0;struct sip_settings next;if(sip_load_settings(settings_path,&next)){puts("GATEWAY_CONFIG_INVALID");continue;}
             struct sip_settings previous=settings;
             close_sip();sip_binding_reset();settings=next;
@@ -358,7 +363,10 @@ int main(int argc,char **argv){
             if(!fgets(line,sizeof(line),stdin))break;
             line[strcspn(line,"\r\n")]=0;command(line);
         }
+        mcp_poll();
     }
+    mcp_disconnect();
+    if(mcp_listener>=0){close(mcp_listener);unlink(MF79U_MCP_VOICE_SOCKET);}
     if(call!=PJSUA_INVALID_ID){released=1;puts("HANGUP");pjsua_call_hangup(call,487,NULL,NULL);}
     close_sip();unlink(MF79U_SIP_STATUS_BASE ".json");memset(&settings,0,sizeof(settings));return 0;
 }

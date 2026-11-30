@@ -47,3 +47,9 @@ ssh.password
 
 # Retired browser console must not return.
 /outputs/zte-shell/
+
+# Device-local MCP secrets and replay records
+mcp-voice.json
+mcp-client.json
+mcp-call-receipts.json
+openai-voice.key

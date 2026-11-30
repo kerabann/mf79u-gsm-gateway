@@ -117,7 +117,7 @@ func (a *App) imeiRead() (string, error) {
 func (a *App) system(w http.ResponseWriter, r *http.Request, s *Session) {
 	path := strings.TrimPrefix(r.URL.Path, "/api/system/")
 	if path == "info" && r.Method == "GET" {
-		info := map[string]any{"model": "ZTE MF79U", "controlVersion": "0.10", "architecture": "ARMv7 soft-float (no VFP/NEON)", "pcm": "PCM16LE mono / 16000 Hz / 20 ms", "operatorCodecs": []string{"AMR-WB up to 23.85 kbit/s", "AMR-NB"}, "sipCodecs": []string{"Opus", "G.722", "G.711 A-law", "G.711 µ-law", "G.729"}, "native": a.native, "gateway": gatewayStatus(), "runtime": nativeRuntime(), "ssh": a.sshStatus()}
+		info := map[string]any{"model": "ZTE MF79U", "controlVersion": controlVersion, "architecture": "ARMv7 soft-float (no VFP/NEON)", "pcm": "PCM16LE mono / 16000 Hz / 20 ms", "operatorCodecs": []string{"AMR-WB up to 23.85 kbit/s", "AMR-NB"}, "sipCodecs": []string{"Opus", "G.722", "G.711 A-law", "G.711 µ-law", "G.729"}, "native": a.native, "gateway": gatewayStatus(), "runtime": nativeRuntime(), "ssh": a.sshStatus()}
 		if a.native {
 			for key, path := range map[string]string{"kernel": "/proc/version", "cpu": "/proc/cpuinfo", "memory": "/proc/meminfo", "flashPartitions": "/proc/mtd", "uptimeSeconds": "/proc/uptime", "modules": "/proc/modules"} {
 				info[key] = smallFile(path)

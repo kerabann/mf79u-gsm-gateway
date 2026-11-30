@@ -34,6 +34,7 @@ jobs:
           name: mf79u-gateway-${{ github.sha }}
           path: |
             dist/mf79u-gateway.tar.gz
+            dist/mf79u-owner-macos.zip
             dist/manifest.json
             dist/SHA256SUMS
           if-no-files-found: error

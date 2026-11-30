@@ -25,6 +25,11 @@ import (
 
 //go:embed web/*
 var assets embed.FS
+
+//go:embed VERSION
+var embeddedVersion string
+
+var controlVersion = strings.TrimSpace(embeddedVersion)
 var regexpID = regexp.MustCompile(`^[0-9]{1,9}$`)
 
 type Session struct {
@@ -34,6 +39,8 @@ type Session struct {
 	csrf      string
 }
 type App struct {
+	mcp                  *deviceMCP
+	configureMu          sync.Mutex
 	smsIMS               *imsSMSStore
 	smsSIP               *smsSIPBridge
 	telegram             *telegramSMSBridge
@@ -133,6 +140,10 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Frame-Options", "DENY")
 	w.Header().Set("Referrer-Policy", "same-origin")
 	w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'")
+	if (r.URL.Path == "/mcp" || strings.HasPrefix(r.URL.Path, "/mcp/audio/")) && a.mcp != nil {
+		a.mcp.ServeHTTP(w, r)
+		return
+	}
 	if !strings.HasPrefix(r.URL.Path, "/api/") {
 		serveStatic(w, r)
 		return
@@ -195,6 +206,10 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request) {
 	if s == nil {
 		return
 	}
+	a.serveAuthenticated(w, r, s)
+}
+
+func (a *App) serveAuthenticated(w http.ResponseWriter, r *http.Request, s *Session) {
 	if r.URL.Path == "/api/v1/sms/messages" || strings.HasPrefix(r.URL.Path, "/api/v1/sms/messages/") {
 		a.smsREST(w, r, s)
 		return
@@ -249,50 +264,31 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request) {
 			failure(w, 400, e)
 			return
 		}
-		if a.native && value.VoiceMode == "VOWIFI_SMS" && nativeRuntime()["vowifiCellularSmsSupported"] != true {
-			failure(w, 409, errors.New("Update the native runtime before enabling VoWiFi with GSM SMS"))
-			return
-		}
+		a.configureMu.Lock()
+		defer a.configureMu.Unlock()
 		a.mu.Lock()
 		// Webhooks use their own scoped Save; full settings clients preserve them.
 		value.Webhooks = a.settings.Webhooks
-		if a.pending != "" {
-			a.mu.Unlock()
-			failure(w, 409, errors.New("Confirm or roll back the network changes first"))
-			return
-		}
 		if value.SIP.Password == "" && value.SIP.PasswordSet {
 			value.SIP.Password = a.settings.SIP.Password
 		}
 		if value.SIP.ExtensionPassword == "" && value.SIP.ExtensionPasswordSet && value.SIP.Extension == a.settings.SIP.Extension {
 			value.SIP.ExtensionPassword = a.settings.SIP.ExtensionPassword
 		}
-		value.SIP.ExtensionPasswordSet = false
 		if value.WiFi.Password == "" && value.WiFi.PasswordSet {
 			value.WiFi.Password = a.settings.WiFi.Password
 		}
-		value.SIP.PasswordSet = false
-		value.WiFi.PasswordSet = false
-		if e := migrateLAN(&value.LAN); e != nil {
-			a.mu.Unlock()
-			failure(w, 400, e)
-			return
-		}
-		if e := validate(value); e != nil {
-			a.mu.Unlock()
-			failure(w, 400, e)
-			return
-		}
-		b, _ := json.MarshalIndent(value, "", "  ")
-		if e := atomicFile(filepath.Join(a.dir, "settings.json"), b, 0600); e != nil {
-			a.mu.Unlock()
-			failure(w, 500, errors.New("Could not save settings"))
-			return
-		}
-		a.settings = value
+		code, err := a.saveSettingsLocked(value)
+		saved := a.settings
 		a.mu.Unlock()
-		respond(w, 200, map[string]any{"saved": true, "settings": publicSettings(value)})
+		if err != nil {
+			failure(w, code, err)
+			return
+		}
+		respond(w, 200, map[string]any{"saved": true, "settings": publicSettings(saved)})
 	case "/api/webhooks/telegram":
+		a.configureMu.Lock()
+		defer a.configureMu.Unlock()
 		a.telegramSettings(w, r)
 	case "/api/status":
 		if r.Method != "GET" {
@@ -346,6 +342,8 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request) {
 		runtime := nativeRuntime()
 		respond(w, 200, map[string]any{"telegramSMS": a.telegramStatus(), "radio": radio, "vendorSession": vendorSession, "wifi": wifi, "gateway": gatewayStatus(), "runtime": runtime, "interfaces": interfaces, "bootstrapRemaining": remaining, "networkError": neterr, "networkNotice": netnotice, "pendingNetwork": pending, "networkReady": ready, "networkRollingBack": rollingBack, "networkRemaining": networkRemaining, "internetSharing": sharing, "operatorCodecs": []string{"AMR-WB / 23.85 kbit/s max", "AMR-NB fallback"}, "pcmRate": 16000, "hostRelayRequired": runtime["hostRelayRequired"] != false})
 	case "/api/apply":
+		a.configureMu.Lock()
+		defer a.configureMu.Unlock()
 		if r.Method != "POST" {
 			w.WriteHeader(405)
 			return
@@ -355,7 +353,7 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		var req struct {
-			Network bool `json:"network"`
+			Network *bool `json:"network"`
 		}
 		if e := decode(w, r, &req); e != nil {
 			failure(w, 400, e)
@@ -363,6 +361,12 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		a.mu.Lock()
 		value, old := a.settings, a.applied
+		network := false
+		if req.Network != nil {
+			network = *req.Network
+		} else if r.Context().Value(mcpAccessKey{}) != nil {
+			network = !reflect.DeepEqual(value.LAN, old.LAN) || !reflect.DeepEqual(value.WiFi, old.WiFi)
+		}
 		if a.pending != "" {
 			a.mu.Unlock()
 			failure(w, 409, errors.New("Confirm or roll back the previous network changes first"))
@@ -381,7 +385,7 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		warning := ""
 		if a.native {
-			if !req.Network && sipNeedsReload(value, old) {
+			if !network && sipNeedsReload(value, old) {
 				if e := signalGateway(); e != nil {
 					warning = e.Error()
 				}
@@ -392,7 +396,7 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		token := ""
-		if req.Network && a.native {
+		if network && a.native {
 			deadline := time.Now().Add(90 * time.Second)
 			token = random()
 			a.mu.Lock()
@@ -682,6 +686,9 @@ func main() {
 		}
 	}
 	a := &App{settings: s, applied: s, dir: *dir, base: *base, native: *native, sessions: make(map[string]*Session)}
+	if *native {
+		a.mcp = &deviceMCP{app: a}
+	}
 	if hotspotError != nil {
 		a.networkError = hotspotError.Error()
 	}
@@ -712,7 +719,7 @@ func main() {
 		}()
 	}
 	srv := http.Server{Addr: *addr, Handler: http.HandlerFunc(a.serve), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192, ErrorLog: log.New(os.Stderr, "http: ", 0)}
-	fmt.Println("MF79U control 0.10 listening")
+	fmt.Println("MF79U control", controlVersion, "listening")
 	listener, e := net.Listen("tcp4", *addr)
 	if e != nil {
 		log.Fatal(e)

@@ -19,6 +19,8 @@ Updated 2026-10-31. Current entry points appear first; original topic history is
 - [STATUS](STATUS.md)
 - [Five-minute call disconnect diagnosis, 2026-10-31](CALL-DURATION-20261031.md)
 - [ARCHITECTURE](ARCHITECTURE.md)
+- [Передача владельцу и подключение MCP](MCP-OWNER-RU.md) — Mac, ключи, выбор голоса и примеры звонков.
+- [MCP](MCP.md) — voice calls, device administration and client setup.
 - [FEATURES](FEATURES.md)
 - [BUILD](BUILD.md)
 - [INSTALL](INSTALL.md)
